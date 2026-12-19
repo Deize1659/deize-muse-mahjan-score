@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>麻雀点数計算</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111827; --card:#1f2937; --accent:#f59e0b; --text:#f9fafb; --muted:#aab5c5; --line:#374151; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.6; }
+    button, input, select { font:inherit; }
+    button, select, input { -webkit-tap-highlight-color:transparent; }
+    button { cursor:pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid #fbbf24; outline-offset:3px; }
+    a { color:#fbbf24; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .container { width:min(100% - 32px, 960px); margin:auto; padding:24px 0 64px; }
+    .back { font-size:.9rem; }
+    header { margin:28px 0 24px; }
+    .eyebrow { color:var(--accent); font-size:.75rem; font-weight:800; letter-spacing:.14em; margin:0 0 5px; }
+    h1 { font-size:clamp(1.8rem, 5vw, 2.6rem); letter-spacing:.04em; line-height:1.25; margin:0; }
+    .intro, .help { color:var(--muted); font-size:.88rem; }
+    .intro { margin:9px 0 0; }
+    .tabs { display:flex; gap:5px; padding:5px; background:#0b1220; border:1px solid var(--line); border-radius:12px; margin-bottom:20px; }
+    .tab { flex:1; min-width:0; border:0; background:transparent; color:var(--muted); padding:11px 5px; border-radius:8px; font-weight:700; }
+    .tab[aria-selected="true"] { background:var(--card); color:var(--accent); box-shadow:0 1px 5px #0006; }
+    [hidden] { display:none !important; }
+    .card { background:var(--card); border:1px solid #374151; border-radius:14px; padding:clamp(16px, 4vw, 24px); margin-bottom:16px; }
+    .card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    h2 { font-size:1.15rem; margin:0; }
+    h3 { font-size:.95rem; margin:0 0 10px; }
+    p { margin:0; }
+    .help { margin-top:5px; }
+    .section-label { display:block; font-size:.84rem; font-weight:700; color:#d1d5db; margin-bottom:8px; }
+    .target-buttons { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
+    .target, .secondary, .clear { color:#e5e7eb; background:#374151; border:1px solid #4b5563; border-radius:8px; padding:8px 11px; font-size:.84rem; font-weight:700; }
+    .target[aria-pressed="true"] { color:#111827; background:var(--accent); border-color:var(--accent); }
+    .secondary:hover, .clear:hover, .target:not([aria-pressed="true"]):hover { background:#4b5563; }
+    .selection-list { display:grid; gap:8px; }
+    .selection { display:grid; grid-template-columns:110px 1fr; gap:8px; align-items:start; border-radius:9px; background:#111827; padding:10px 12px; border:1px solid transparent; }
+    .selection.active { border-color:#a66a0b; }
+    .selection-name { color:#cbd5e1; font-size:.82rem; padding-top:5px; font-weight:700; }
+    .tile-list { display:flex; flex-wrap:wrap; gap:5px; min-height:36px; align-items:center; }
+    .empty { color:#78869a; font-size:.82rem; }
+    .palette { display:grid; gap:11px; margin-top:19px; }
+    .palette-row { display:grid; grid-template-columns:48px 1fr; gap:8px; align-items:center; }
+    .palette-name { color:var(--muted); font-size:.8rem; font-weight:700; }
+    .tiles { display:flex; flex-wrap:wrap; gap:5px; }
+    .tile { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; width:39px; height:48px; padding:2px; border:1px solid #cbd5e1; border-bottom:3px solid #aeb8c6; border-radius:5px; background:#f8fafc; color:#1f2937; font-weight:900; line-height:1.05; box-shadow:0 2px 3px #0003; }
+    .tile:hover { background:#fff; transform:translateY(-1px); }
+    .tile .number { font-size:1.05rem; }
+    .tile .suit { font-size:.72rem; }
+    .tile.honor .number { font-size:1.25rem; }
+    .tile.man, .tile.red-dragon { color:#b91c1c; }
+    .tile.pin { color:#1d4ed8; }
+    .tile.sou, .tile.green-dragon { color:#15803d; }
+    .tile.aka { box-shadow:inset 0 0 0 2px #ef4444, 0 2px 3px #0003; }
+    .tile.aka .number { color:#dc2626; }
+    .tile-list .tile { width:32px; height:38px; }
+    .tile-list .tile .number { font-size:.92rem; }
+    .tile-list .tile .suit { font-size:.62rem; }
+    .tile-list .tile.honor .number { font-size:1.1rem; }
+    .form-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:15px; }
+    .field label, .field legend { display:block; font-size:.85rem; font-weight:700; margin-bottom:6px; }
+    .field input[type="text"], .field input[type="number"], .field select { width:100%; min-height:44px; padding:9px 11px; color:var(--text); background:#111827; border:1px solid #4b5563; border-radius:8px; }
+    .field input::placeholder { color:#78869a; }
+    fieldset { border:0; padding:0; margin:0; min-width:0; }
+    .choice-row { display:flex; flex-wrap:wrap; gap:10px 18px; min-height:44px; align-items:center; }
+    .choice { display:inline-flex; align-items:center; gap:7px; font-size:.9rem; cursor:pointer; }
+    input[type="radio"], input[type="checkbox"] { accent-color:var(--accent); width:17px; height:17px; margin:0; }
+    .checks { display:flex; flex-wrap:wrap; gap:12px 20px; }
+    .divider { height:1px; border:0; background:var(--line); margin:20px 0; }
+    .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:16px 0; }
+    .primary { border:0; border-radius:9px; padding:12px 25px; background:var(--accent); color:#111827; font-weight:800; min-height:46px; }
+    .primary:hover { background:#fbbf24; }
+    .primary:disabled { opacity:.65; cursor:wait; }
+    .result { border-color:#806019; }
+    .result h2 { margin-bottom:14px; }
+    .result-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+    .metric { background:#111827; border-radius:9px; padding:12px 14px; }
+    .metric span { display:block; color:var(--muted); font-size:.8rem; }
+    .metric strong { font-size:1.35rem; }
+    .score-value { color:#fbbf24; font-size:clamp(1.8rem, 6vw, 2.6rem); font-weight:800; line-height:1.2; margin-bottom:8px; }
+    .score-label { display:inline-block; color:#fbbf24; background:#783f0b; padding:2px 9px; border-radius:99px; font-size:.8rem; font-weight:700; margin-bottom:12px; }
+    .result ul { padding-left:1.4em; margin:5px 0 16px; color:#e5e7eb; }
+    .result ul:last-child { margin-bottom:0; }
+    .error { color:#fca5a5; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .note { border-left:3px solid var(--accent); padding-left:10px; color:#d1d5db; font-size:.85rem; margin-top:14px; }
+    .settings { display:grid; gap:12px; }
+    .settings .field { max-width:220px; }
+    .quiz-question { margin-top:16px; }
+    .quiz-question > p { margin-bottom:12px; }
+    .quiz-tiles { margin:10px 0; }
+    .quiz-tiles .section-label { margin-bottom:4px; }
+    .quiz-tiles .tile { cursor:default; }
+    .quiz-tiles .tile:hover { background:#f8fafc; transform:none; }
+    .quiz-answer { margin-top:16px; }
+    .quiz-feedback { margin-top:16px; }
+    .quiz-feedback h3 { font-size:1.1rem; }
+    .quiz-feedback ul { padding-left:1.4em; margin:5px 0 16px; }
+    .quiz-feedback .score-value { margin-top:10px; }
+    details.card summary { cursor:pointer; font-weight:700; }
+    .table-scroll { overflow-x:auto; margin-top:12px; }
+    table { border-collapse:collapse; width:100%; min-width:650px; font-size:.82rem; }
+    th, td { border:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
+    th { background:#111827; }
+    td { white-space:nowrap; }
+    @media (max-width:540px) {
+      .container { width:min(100% - 24px, 960px); padding-top:16px; }
+      header { margin:22px 0 20px; }
+      .selection { grid-template-columns:1fr; gap:4px; }
+      .selection-name { padding-top:0; }
+      .palette-row { grid-template-columns:1fr; gap:4px; }
+      .tile { width:34px; height:44px; }
+      .form-grid { gap:12px; }
+      .card-head { flex-wrap:wrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <a class="back" href="http://deize-ubuntu:8080/">← 目次に戻る</a>
+    <header>
+      <p class="eyebrow">MAHJONG CALCULATOR</p>
+      <h1>麻雀点数計算</h1>
+      <p class="intro">手牌の符から支払い点数まで、かんたんに確認。</p>
+    </header>
+    <section class="card settings" aria-label="デイリーと出題設定">
+      <p id="daily" aria-live="polite">今日のデイリー: 読み込み中…</p>
+      <div class="field"><label for="max-kan">カンの上限</label>
+        <select id="max-kan"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+      </div>
+      <p class="help">出題と計算で許容するカンの個数上限（三槓子・四槓子など高符の手用）</p>
+      <div class="field"><label for="max-honba">本場の上限（点数計算の出題）</label>
+        <input id="max-honba" type="number" min="0" max="20" step="1" value="0" required>
+      </div>
+    </section>
+    <nav class="tabs" role="tablist" aria-label="計算方法">
+      <button class="tab" type="button" role="tab" id="tab-fu" aria-controls="panel-fu" aria-selected="true">符計算</button>
+      <button class="tab" type="button" role="tab" id="tab-score" aria-controls="panel-score" aria-selected="false" tabindex="-1">点数計算</button>
+      <button class="tab" type="button" role="tab" id="tab-total" aria-controls="panel-total" aria-selected="false" tabindex="-1">総合</button>
+    </nav>
+    <section id="panel-fu" role="tabpanel" aria-labelledby="tab-fu"></section>
+    <section id="panel-score" role="tabpanel" aria-labelledby="tab-score" hidden></section>
+    <section id="panel-total" role="tabpanel" aria-labelledby="tab-total" hidden></section>
+  </main>
+  <script>
+    'use strict';
+
+    const winds = [['east', '東'], ['south', '南'], ['west', '西'], ['north', '北']];
+    const targets = [
+      ['hand', '手牌'], ['winTile', '上がり牌'],
+      ['doraIndicators', 'ドラ表示牌'], ['uraDoraIndicators', '裏ドラ表示牌']
+    ];
+    const conditions = [
+      ['riichi', '立直'], ['doubleRiichi', 'ダブル立直'], ['ippatsu', '一発'],
+      ['haitei', '海底'], ['houtei', '河底'], ['rinshan', '嶺上'], ['chankan', '槍槓']
+    ];
+    const suitInfo = { m: ['萬子', '萬', 'man'], p: ['筒子', '筒', 'pin'], s: ['索子', '索', 'sou'] };
+    const honorNames = ['東', '南', '西', '北', '白', '發', '中'];
+    const kanjiNumbers = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+    function tileButton(tile, action) {
+      const button = document.createElement('button');
+      const number = Number(tile[0]);
+      const suit = tile[1];
+      const actual = number === 0 ? 5 : number;
+      button.type = 'button';
+      button.className = 'tile';
+      const numberEl = document.createElement('span');
+      numberEl.className = 'number';
+      if (suit === 'z') {
+        button.classList.add('honor');
+        if (number === 6) button.classList.add('green-dragon');
+        if (number === 7) button.classList.add('red-dragon');
+        numberEl.textContent = honorNames[number - 1];
+        button.setAttribute('aria-label', numberEl.textContent + action);
+        button.append(numberEl);
+      } else {
+        button.classList.add(suitInfo[suit][2]);
+        if (number === 0) button.classList.add('aka');
+        numberEl.textContent = suit === 'm' ? kanjiNumbers[actual] : String(actual);
+        const suitEl = document.createElement('span');
+        suitEl.className = 'suit';
+        suitEl.textContent = suitInfo[suit][1];
+        button.setAttribute('aria-label', (number === 0 ? '赤' : '') + actual + suitInfo[suit][1] + action);
+        button.append(numberEl, suitEl);
+      }
+      return button;
+    }
+
+    function compactTiles(tiles) {
+      let result = '';
+      let digits = '';
+      let previousSuit = '';
+      for (const tile of tiles) {
+        if (previousSuit && tile[1] !== previousSuit) {
+          result += digits + previousSuit;
+          digits = '';
+        }
+        digits += tile[0];
+        previousSuit = tile[1];
+      }
+      return result + (previousSuit ? digits + previousSuit : '');
+    }
+
+    function parseMelds(value) {
+      if (!value.trim()) return [];
+      return value.split(',').map((part, index) => {
+        const match = part.trim().match(/^(pon|chi|kan|ankan)\s*:\s*([0-9]+)([mpsz])$/i);
+        if (!match) throw new Error('副露 ' + (index + 1) + ' の形式が正しくありません。例: pon:111m');
+        const type = match[1].toLowerCase();
+        const digits = match[2];
+        const suit = match[3].toLowerCase();
+        const length = type === 'kan' || type === 'ankan' ? 4 : 3;
+        if (digits.length !== length || (suit === 'z' && /[089]/.test(digits))) {
+          throw new Error('副露 ' + (index + 1) + ' の牌の枚数または種類が正しくありません。');
+        }
+        return { type, tiles: digits + suit, open: type !== 'ankan' };
+      });
+    }
+
+    function windSelect(name, id) {
+      return '<select id="' + id + '-' + name + '" name="' + name + '">' + winds.map(([value, label]) => '<option value="' + value + '"' + (name === 'seatWind' && value === 'south' ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>';
+    }
+
+    function choiceFields(id) {
+      return '<div class="form-grid">' +
+        '<fieldset class="field"><legend>親 / 子</legend><div class="choice-row">' +
+        '<label class="choice"><input type="radio" name="dealer" value="false" checked> 子</label>' +
+        '<label class="choice"><input type="radio" name="dealer" value="true"> 親</label></div></fieldset>' +
+        '<fieldset class="field"><legend>ツモ / ロン</legend><div class="choice-row">' +
+        '<label class="choice"><input type="radio" name="tsumo" value="true" checked> ツモ</label>' +
+        '<label class="choice"><input type="radio" name="tsumo" value="false"> ロン</label></div></fieldset></div>';
+    }
+
+    function commonChoices(form) {
+      const data = new FormData(form);
+      return { isDealer: data.get('dealer') === 'true', isTsumo: data.get('tsumo') === 'true' };
+    }
+
+    function createHandPanel(id, includeScore) {
+      const panel = document.getElementById('panel-' + id);
+      const state = { hand: [], winTile: [], doraIndicators: [], uraDoraIndicators: [], target: 'hand' };
+      panel.innerHTML = `
+        <form novalidate>
+          <div class="card">
+            <div class="card-head"><div><h2>手牌を入力</h2><p class="help">入力先を選んでから牌をタップしてください。</p></div><button class="secondary sample" type="button">サンプル入力</button></div>
+            <span class="section-label">入力先</span><div class="target-buttons"></div>
+            <div class="selection-list"></div>
+            <div class="palette"></div>
+            <p class="help">入力済みの牌をタップすると削除できます。赤枠は赤ドラです。</p>
+          </div>
+          <div class="card">
+            <h2>副露・状況設定</h2>
+            <div class="field" style="margin-top:16px"><label for="${id}-melds">副露 <span class="help">（任意）</span></label>
+              <input id="${id}-melds" name="melds" type="text" placeholder="pon:111m,chi:234p,ankan:1111z" autocomplete="off" spellcheck="false">
+              <p class="help">カンマ区切りで入力。pon＝ポン、chi＝チー、kan＝明槓、ankan＝暗槓。萬子 m・筒子 p・索子 s・字牌 z（東から中まで1〜7）、赤5は0。</p>
+            </div>
+            <hr class="divider">
+            ${choiceFields(id)}
+            <div class="form-grid" style="margin-top:15px">
+              <div class="field"><label for="${id}-roundWind">場風</label>${windSelect('roundWind', id)}</div>
+              <div class="field"><label for="${id}-seatWind">自風</label>${windSelect('seatWind', id)}</div>
+            </div>
+            <hr class="divider"><span class="section-label">和了状況</span>
+            <div class="checks">${conditions.map(([name, label]) => `<label class="choice"><input type="checkbox" name="${name}"> ${label}</label>`).join('')}</div>
+          </div>
+          <div class="actions"><button class="primary" type="submit">${includeScore ? '総合計算する' : '符を計算する'}</button><button class="clear" type="button">入力をクリア</button></div>
+        </form>
+        <div class="result card" aria-live="polite" hidden></div>`;
+      const form = panel.querySelector('form');
+      const result = panel.querySelector('.result');
+      const targetButtons = panel.querySelector('.target-buttons');
+      const selectionList = panel.querySelector('.selection-list');
+      const palette = panel.querySelector('.palette');
+
+      function renderSelections() {
+        targetButtons.replaceChildren();
+        selectionList.replaceChildren();
+        for (const [key, label] of targets) {
+          const targetButton = document.createElement('button');
+          targetButton.type = 'button';
+          targetButton.className = 'target';
+          targetButton.textContent = label;
+          targetButton.setAttribute('aria-pressed', String(state.target === key));
+          targetButton.addEventListener('click', () => { state.target = key; renderSelections(); });
+          targetButtons.append(targetButton);
+          const row = document.createElement('div');
+          row.className = 'selection' + (state.target === key ? ' active' : '');
+          const title = document.createElement('div');
+          title.className = 'selection-name';
+          title.textContent = label + (state.target === key ? ' ◀' : '') + '（' + state[key].length + '）';
+          const list = document.createElement('div');
+          list.className = 'tile-list';
+          if (!state[key].length) {
+            const empty = document.createElement('span');
+            empty.className = 'empty';
+            empty.textContent = '未入力';
+            list.append(empty);
+          }
+          state[key].forEach((tile, index) => {
+            const button = tileButton(tile, 'を削除');
+            button.addEventListener('click', () => { state[key].splice(index, 1); renderSelections(); });
+            list.append(button);
+          });
+          row.append(title, list);
+          selectionList.append(row);
+        }
+      }
+
+      function addPaletteRow(label, tiles) {
+        const row = document.createElement('div');
+        row.className = 'palette-row';
+        const heading = document.createElement('span');
+        heading.className = 'palette-name';
+        heading.textContent = label;
+        const list = document.createElement('div');
+        list.className = 'tiles';
+        tiles.forEach(tile => {
+          const button = tileButton(tile, 'を追加');
+          button.addEventListener('click', () => {
+            if (state.target === 'winTile') state.winTile = [tile];
+            else state[state.target].push(tile);
+            renderSelections();
+          });
+          list.append(button);
+        });
+        row.append(heading, list);
+        palette.append(row);
+      }
+      for (const suit of ['m', 'p', 's']) addPaletteRow(suitInfo[suit][0], Array.from({ length: 9 }, (_, i) => (i + 1) + suit));
+      addPaletteRow('字牌', Array.from({ length: 7 }, (_, i) => (i + 1) + 'z'));
+      addPaletteRow('赤ドラ', ['0m', '0p', '0s']);
+      renderSelections();
+
+      panel.querySelector('.sample').addEventListener('click', () => {
+        form.reset();
+        state.hand = ['1m', '2m', '3m', '4m', '5m', '6m', '2p', '3p', '4p', '6s', '7s', '5p', '5p'];
+        state.winTile = ['8s'];
+        state.doraIndicators = [];
+        state.uraDoraIndicators = [];
+        state.target = 'hand';
+        form.elements.seatWind.value = 'south';
+        result.hidden = true;
+        renderSelections();
+      });
+      panel.querySelector('.clear').addEventListener('click', () => {
+        form.reset();
+        for (const [key] of targets) state[key] = [];
+        state.target = 'hand';
+        result.hidden = true;
+        renderSelections();
+      });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+          if (!state.hand.length || !state.winTile.length) throw new Error('手牌と上がり牌を入力してください。');
+          const data = new FormData(form);
+          const body = {
+            hand: compactTiles(state.hand), winTile: state.winTile[0],
+            doraIndicators: state.doraIndicators.slice(), uraDoraIndicators: state.uraDoraIndicators.slice(),
+            melds: parseMelds(data.get('melds')), ...commonChoices(form),
+            roundWind: data.get('roundWind'), seatWind: data.get('seatWind'),
+            maxKan: Number(document.getElementById('max-kan').value)
+          };
+          for (const [name] of conditions) body[name] = data.has(name);
+          await submitRequest(form, result, 'api/eval', body, includeScore, true);
+        } catch (error) { showError(result, error.message); }
+      });
+    }
+
+    function createScorePanel() {
+      const panel = document.getElementById('panel-score');
+      panel.innerHTML = `<form>
+        <div class="card"><div class="card-head"><div><h2>点数を計算</h2><p class="help">和了条件と飜・符を指定してください。</p></div></div>
+        ${choiceFields('score')}<hr class="divider">
+        <div class="form-grid">
+          <div class="field"><label for="score-han">飜</label><select id="score-han" name="han">${Array.from({ length: 13 }, (_, i) => `<option value="${i + 1}">${i + 1} 飜</option>`).join('')}</select></div>
+          <div class="field"><label for="score-fu">符</label><select id="score-fu" name="fu">${[20,25,30,40,50,60,70,80,90,100,110].map(fu => `<option value="${fu}"${fu === 30 ? ' selected' : ''}>${fu} 符</option>`).join('')}</select></div>
+          <div class="field"><label for="score-honba">本場</label><input id="score-honba" name="honba" type="number" min="0" max="20" step="1" value="0" required></div>
+        </div><p class="note">切り上げ満貫あり：4飜30符・3飜60符は満貫として計算します。</p></div>
+        <div class="actions"><button class="primary" type="submit">点数を計算する</button></div>
+      </form><div class="result card" aria-live="polite" hidden></div>`;
+      const form = panel.querySelector('form');
+      const result = panel.querySelector('.result');
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const data = new FormData(form);
+        await submitRequest(form, result, 'api/score', { dealer: data.get('dealer') === 'true', tsumo: data.get('tsumo') === 'true', han: Number(data.get('han')), fu: Number(data.get('fu')), honba: Number(data.get('honba')) }, true, false);
+      });
+    }
+
+    function showError(container, message) {
+      container.replaceChildren();
+      const title = document.createElement('h2');
+      title.textContent = '計算できませんでした';
+      const text = document.createElement('p');
+      text.className = 'error';
+      text.textContent = message || '不明なエラーが発生しました。';
+      container.append(title, text);
+      container.hidden = false;
+    }
+
+    function formatNumber(value) {
+      return typeof value === 'number' ? value.toLocaleString('ja-JP') : String(value);
+    }
+
+    function addList(container, title, items) {
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      container.append(heading);
+      if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'help';
+        empty.textContent = 'なし';
+        container.append(empty);
+        return;
+      }
+      const list = document.createElement('ul');
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.append(li);
+      }
+      container.append(list);
+    }
+
+    function breakdownItems(breakdown) {
+      if (Array.isArray(breakdown)) return breakdown.map(item => {
+        if (typeof item !== 'object' || item === null) return String(item);
+        const name = item.name ?? item.description ?? item.reason ?? item.label ?? '';
+        const value = item.fu ?? item.value ?? item.points;
+        return [name, value == null ? '' : formatNumber(value) + '符'].filter(Boolean).join(' ');
+      });
+      if (breakdown && typeof breakdown === 'object') return Object.entries(breakdown).map(([name, value]) => name + ' ' + formatNumber(value) + '符');
+      return breakdown == null ? [] : [String(breakdown)];
+    }
+
+    function renderResult(container, data, includeScore, includeFu) {
+      container.replaceChildren();
+      const title = document.createElement('h2');
+      title.textContent = '計算結果';
+      container.append(title);
+      if (includeScore) {
+        const scoreData = data.score;
+        const scoreObject = scoreData && typeof scoreData === 'object' ? scoreData : {};
+        const points = (typeof scoreData === 'number' || typeof scoreData === 'string' ? scoreData : undefined) ?? scoreObject.total ?? scoreObject.points ?? data.totalPoints ?? data.points ?? data.total;
+        if (points != null) {
+          const score = document.createElement('div');
+          score.className = 'score-value';
+          score.textContent = formatNumber(points) + ' 点';
+          container.append(score);
+        }
+        const label = data.label ?? scoreObject.label;
+        if (label) {
+          const badge = document.createElement('div');
+          badge.className = 'score-label';
+          badge.textContent = String(label);
+          container.append(badge);
+        }
+        const payments = data.payments ?? scoreObject.payments;
+        if (payments && typeof payments === 'object') {
+          const names = { ron: 'ロン', dealerPay: '親の支払い', nonDealerPay: '子の支払い', all: '全員の支払い' };
+          const items = Object.entries(payments).filter(([, value]) => value != null).map(([key, value]) => (names[key] ?? key) + '：' + formatNumber(value) + ' 点');
+          addList(container, '支払い内訳', items);
+        }
+      }
+      if (includeFu) {
+        const metrics = document.createElement('div');
+        metrics.className = 'result-grid';
+        for (const [label, value, unit] of [['合計飜', data.han ?? data.totalHan, '飜'], ['符', data.fu ?? data.totalFu, '符']]) {
+          const metric = document.createElement('div');
+          metric.className = 'metric';
+          const caption = document.createElement('span');
+          caption.textContent = label;
+          const number = document.createElement('strong');
+          number.textContent = value == null ? '—' : formatNumber(value) + ' ' + unit;
+          metric.append(caption, number);
+          metrics.append(metric);
+        }
+        container.append(metrics);
+        const yaku = Array.isArray(data.yaku) ? data.yaku : [];
+        addList(container, '役一覧', yaku.map(item => {
+          if (typeof item !== 'object' || item === null) return String(item);
+          const name = item.name ?? item.label ?? '';
+          const han = item.han ?? item.value;
+          return name + (han == null ? '' : ' ' + formatNumber(han) + '飜');
+        }));
+        addList(container, '符の内訳', breakdownItems(data.fuBreakdown ?? data.fuDetails ?? data.fu_breakdown));
+      }
+      container.hidden = false;
+    }
+
+    async function submitRequest(form, result, url, body, includeScore, includeFu) {
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        let data;
+        try { data = await response.json(); }
+        catch { throw new Error('APIから正しいJSONを受信できませんでした。'); }
+        if (!response.ok || data.error) {
+          const message = data.error || data.message || 'HTTP ' + response.status;
+          throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
+        }
+        renderResult(result, data, includeScore, includeFu);
+      } catch (error) {
+        showError(result, error.message || '通信に失敗しました。');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    createHandPanel('fu', false);
+    createScorePanel();
+    createHandPanel('total', true);
+
+    async function apiJson(url, options) {
+      const response = await fetch(url, options);
+      let data;
+      try { data = await response.json(); }
+      catch { throw new Error('APIから正しいJSONを受信できませんでした。'); }
+      if (!response.ok || data.error) {
+        const message = data.error || data.message || 'HTTP ' + response.status;
+        throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
+      }
+      return data;
+    }
+
+    const daily = document.getElementById('daily');
+    let answerCount = 0;
+    let answerQueue = Promise.resolve();
+    function updateDaily(data) {
+      daily.textContent = '今日のデイリー: ' + data.answered + '/' + (data.goal ?? 10) + '問（正解' + data.correct + '問）';
+    }
+    apiJson('api/daily').then(data => {
+      if (answerCount === 0) updateDaily(data);
+    }).catch(() => {
+      if (answerCount === 0) daily.textContent = '今日のデイリー: 取得できませんでした。';
+    });
+
+    function recordAnswer(correct, mode) {
+      answerCount++;
+      answerQueue = answerQueue.then(async () => {
+        try {
+          const data = await apiJson('api/answer', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ correct, mode })
+          });
+          updateDaily(data);
+        } catch {
+          daily.textContent = '今日のデイリー: 回答を記録できませんでした。';
+        }
+      });
+    }
+
+    // APIの牌配列と、まとめ書きされた牌文字列を表示用に展開する。
+    function expandTiles(value) {
+      if (Array.isArray(value)) return value.flatMap(expandTiles);
+      if (typeof value !== 'string') return [];
+      const tiles = [];
+      for (const match of value.toLowerCase().matchAll(/([0-9]+)([mpsz])/g)) {
+        for (const digit of match[1]) {
+          const number = Number(digit);
+          if (match[2] === 'z' ? number >= 1 && number <= 7 : number <= 9) tiles.push(digit + match[2]);
+        }
+      }
+      return tiles;
+    }
+
+    function appendQuizTiles(container, label, value) {
+      const row = document.createElement('div');
+      row.className = 'quiz-tiles';
+      const title = document.createElement('span');
+      title.className = 'section-label';
+      title.textContent = label;
+      const list = document.createElement('div');
+      list.className = 'tile-list';
+      const tiles = expandTiles(value);
+      if (!tiles.length) {
+        const empty = document.createElement('span');
+        empty.className = 'empty';
+        empty.textContent = typeof value === 'string' && value ? value : 'なし';
+        list.append(empty);
+      }
+      for (const tile of tiles) {
+        const button = tileButton(tile, '');
+        button.tabIndex = -1;
+        list.append(button);
+      }
+      row.append(title, list);
+      container.append(row);
+    }
+
+    function renderQuestion(container, question, mode) {
+      container.replaceChildren();
+      const prompt = document.createElement('p');
+      const who = question.dealer ? '親' : '子';
+      const how = question.tsumo ? 'ツモ' : 'ロン';
+      if (mode === 'score') {
+        prompt.textContent = who + 'の' + question.han + '飜' + question.fu + '符' + how + '（' + question.honba + '本場）。親・子それぞれの場合は何点？';
+        container.append(prompt);
+        const help = document.createElement('p');
+        help.className = 'help';
+        help.textContent = '条件が' + who + 'なので、' + (question.dealer ? '子' : '親') + 'の欄のみ採点します。ツモは支払いの合計点です。';
+        container.append(help);
+        return;
+      }
+      prompt.textContent = mode === 'fu' ? 'この上がりは何飜何符？' : 'この上がりは何飜何符何点？';
+      container.append(prompt);
+      appendQuizTiles(container, '手牌', question.hand);
+      appendQuizTiles(container, '上がり牌', question.winTile);
+      const melds = Array.isArray(question.melds) ? question.melds : [];
+      if (melds.length) {
+        const meldNames = { chi: 'チー', pon: 'ポン', kan: 'カン', ankan: '暗槓' };
+        melds.forEach((meld, index) => {
+          const label = '副露 ' + (index + 1) + '（' + (meldNames[meld.type] ?? meld.type ?? '副露') + '・' + (meld.open ? '明' : '暗') + '）';
+          appendQuizTiles(container, label, meld.tiles);
+        });
+      } else appendQuizTiles(container, '副露', []);
+      appendQuizTiles(container, 'ドラ表示牌', question.doraIndicators);
+      appendQuizTiles(container, '裏ドラ表示牌', question.uraIndicators);
+      const windName = value => winds[value]?.[1] ?? '不明';
+      const detail = document.createElement('p');
+      const active = conditions.filter(([key]) => question[key]).map(([, label]) => label);
+      detail.textContent = '条件: ' + who + '・' + how + ' / 場風 ' + windName(question.roundWind) + ' / 自風 ' + windName(question.seatWind) + ' / 状況役: ' + (active.join('・') || 'なし');
+      container.append(detail);
+    }
+
+    function createQuiz(mode) {
+      const panel = document.getElementById('panel-' + mode);
+      const section = document.createElement('section');
+      section.className = 'card';
+      const fields = mode === 'fu' ? [['han', '飜'], ['fuRaw', '切り上げ前符']] : mode === 'score' ? [['dealerTotal', '親の点数（ツモは合計）'], ['childTotal', '子の点数（ツモは合計）']] : [['han', '飜'], ['fuRaw', '切り上げ前符'], ['total', '点数（ツモは合計）']];
+      section.innerHTML = `<h2>出題</h2>
+        <div class="actions"><button class="secondary quiz-next" type="button">問題を出す</button></div>
+        <p class="error quiz-status" role="status"></p>
+        <div class="quiz-question"></div>
+        <form class="quiz-answer" hidden>
+          <div class="form-grid">${fields.map(([name, label]) => `<div class="field"><label for="quiz-${mode}-${name}">${label}</label><input id="quiz-${mode}-${name}" name="${name}" type="number" min="0" step="1" inputmode="numeric" required></div>`).join('')}</div>
+          <div class="actions"><button class="primary" type="submit">回答する</button></div>
+        </form>
+        <div class="quiz-feedback" aria-live="polite" hidden></div>`;
+      panel.prepend(section);
+      const next = section.querySelector('.quiz-next');
+      const status = section.querySelector('.quiz-status');
+      const questionView = section.querySelector('.quiz-question');
+      const form = section.querySelector('.quiz-answer');
+      form.noValidate = mode === 'score';
+      const submit = form.querySelector('button[type="submit"]');
+      const feedback = section.querySelector('.quiz-feedback');
+      let question = null;
+      let answered = false;
+
+      next.addEventListener('click', async () => {
+        next.disabled = true;
+        question = null;
+        answered = false;
+        form.hidden = true;
+        feedback.hidden = true;
+        questionView.replaceChildren();
+        status.textContent = '';
+        try {
+          const maxKan = document.getElementById('max-kan').value;
+          const maxHonbaInput = document.getElementById('max-honba');
+          if (mode === 'score' && !maxHonbaInput.reportValidity()) throw new Error('本場の上限は0〜20の整数で入力してください。');
+          const maxHonba = maxHonbaInput.value;
+          const data = await apiJson('api/quiz?mode=' + encodeURIComponent(mode) + '&maxKan=' + encodeURIComponent(maxKan) + '&maxHonba=' + encodeURIComponent(maxHonba));
+          if (!data.answer || typeof data.answer !== 'object') throw new Error('問題の回答データがありません。');
+          renderQuestion(questionView, data, mode);
+          question = data;
+          form.reset();
+          if (mode === 'score') {
+            form.elements.dealerTotal.required = !question.dealer;
+            form.elements.childTotal.required = question.dealer;
+          }
+          submit.disabled = false;
+          form.hidden = false;
+        } catch (error) {
+          status.textContent = '問題を取得できませんでした: ' + (error.message || '通信エラー');
+        } finally {
+          next.disabled = false;
+        }
+      });
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!question || answered) return;
+        const gradedFields = mode === 'score' ? [question.dealer ? 'childTotal' : 'dealerTotal'] : fields.map(([name]) => name);
+        if (mode === 'score' ? !form.elements[gradedFields[0]].reportValidity() : !form.reportValidity()) return;
+        const inputs = new FormData(form);
+        const correct = gradedFields.every(name => Number(inputs.get(name)) === question.answer[name]);
+        answered = true;
+        submit.disabled = true;
+        renderResult(feedback, question.answer, mode !== 'fu', mode !== 'score');
+        feedback.querySelector('h2').textContent = correct ? '正解！' : '不正解';
+        if (mode === 'score') {
+          addList(feedback, '親・子の正解', [
+            '親：' + formatNumber(question.answer.dealerTotal) + ' 点',
+            '子：' + formatNumber(question.answer.childTotal) + ' 点'
+          ]);
+        }
+        recordAnswer(correct, mode);
+      });
+    }
+    ['fu', 'score', 'total'].forEach(createQuiz);
+
+    // 満貫と切り上げ満貫を含む点数表を生成する。
+    function tableScore(dealer, han, fu) {
+      let base = fu * 2 ** (han + 2);
+      const mangan = base >= 2000 || (han === 4 && fu === 30) || (han === 3 && fu === 60);
+      if (mangan) base = 2000;
+      const round = value => Math.ceil(value / 100) * 100;
+      const ron = round(base * (dealer ? 6 : 4));
+      const tsumo = dealer ? formatNumber(round(base * 2)) + '点オール' : formatNumber(round(base)) + ' / ' + formatNumber(round(base * 2)) + '点';
+      return (mangan ? '満貫 ' : '') + 'ロン ' + formatNumber(ron) + '点\nツモ ' + tsumo;
+    }
+    function createScoreTable(dealer) {
+      const details = document.createElement('details');
+      details.className = 'card';
+      const summary = document.createElement('summary');
+      summary.textContent = '点数表（' + (dealer ? '親' : '子') + '）';
+      const help = document.createElement('p');
+      help.className = 'help';
+      help.textContent = dealer ? 'ツモは子それぞれの支払いです。切り上げ満貫あり。' : 'ツモは子の支払い / 親の支払いです。切り上げ満貫あり。';
+      const scroll = document.createElement('div');
+      scroll.className = 'table-scroll';
+      const table = document.createElement('table');
+      table.innerHTML = '<thead><tr><th scope="col">符</th>' + [1, 2, 3, 4].map(han => '<th scope="col">' + han + '飜</th>').join('') + '</tr></thead>';
+      const body = document.createElement('tbody');
+      for (const fu of [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110]) {
+        const row = document.createElement('tr');
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = fu + '符';
+        row.append(heading);
+        for (const han of [1, 2, 3, 4]) {
+          const cell = document.createElement('td');
+          cell.style.whiteSpace = 'pre-line';
+          cell.textContent = tableScore(dealer, han, fu);
+          row.append(cell);
+        }
+        body.append(row);
+      }
+      table.append(body);
+      scroll.append(table);
+      details.append(summary, help, scroll);
+      document.getElementById('panel-score').append(details);
+    }
+    createScoreTable(false);
+    createScoreTable(true);
+
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    function selectTab(tab) {
+      tabs.forEach(item => {
+        const selected = item === tab;
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;
+        document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+      });
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', event => {
+        let next;
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        selectTab(tabs[next]);
+        tabs[next].focus();
+      });
+    });
+  </script>
+</body>
+</html>
