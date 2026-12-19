@@ -134,7 +134,7 @@ func prepareEval(in evalInput) (*evalContext, error) {
 	if in.RoundWind < 0 || in.RoundWind > 3 || in.SeatWind < 0 || in.SeatWind > 3 || len(in.Melds) > 4 {
 		return nil, fmt.Errorf("入力が不正です")
 	}
-	maxKan := 4
+	maxKan := 1
 	if in.MaxKan != nil {
 		maxKan = *in.MaxKan
 	}

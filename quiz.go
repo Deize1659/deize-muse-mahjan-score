@@ -77,7 +77,7 @@ func handleQuiz(w http.ResponseWriter, r *http.Request) {
 		quizError(w, http.StatusBadRequest, "modeはfu、score、totalのいずれかです")
 		return
 	}
-	maxKan := 4
+	maxKan := 1
 	if s := r.URL.Query().Get("maxKan"); s != "" {
 		var err error
 		maxKan, err = strconv.Atoi(s)
