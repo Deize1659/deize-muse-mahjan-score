@@ -470,16 +470,36 @@
       if (includeFu) {
         const metrics = document.createElement('div');
         metrics.className = 'result-grid';
-        for (const [label, value, unit] of [['合計飜', data.han ?? data.totalHan, '飜'], ['符', data.fu ?? data.totalFu, '符']]) {
-          const metric = document.createElement('div');
-          metric.className = 'metric';
-          const caption = document.createElement('span');
-          caption.textContent = label;
-          const number = document.createElement('strong');
-          number.textContent = value == null ? '—' : formatNumber(value) + ' ' + unit;
-          metric.append(caption, number);
-          metrics.append(metric);
+
+        // 合計飜
+        const hanMetric = document.createElement('div');
+        hanMetric.className = 'metric';
+        const hanCaption = document.createElement('span');
+        hanCaption.textContent = '合計飜';
+        const hanNumber = document.createElement('strong');
+        hanNumber.textContent = (data.han ?? data.totalHan) != null
+          ? formatNumber(data.han ?? data.totalHan) + ' 飜'
+          : '—';
+        hanMetric.append(hanCaption, hanNumber);
+        metrics.append(hanMetric);
+
+        // 符（切り上げ前 + 切り上げ後）
+        const fuMetric = document.createElement('div');
+        fuMetric.className = 'metric';
+        const fuCaption = document.createElement('span');
+        fuCaption.textContent = '符';
+        const fuNumber = document.createElement('strong');
+        const fuRaw = data.fuRaw ?? data.totalFuRaw;
+        const fuValue = data.fu ?? data.totalFu;
+        if (fuRaw != null) {
+          fuNumber.textContent = formatNumber(fuRaw) + '符'
+            + (fuRaw !== fuValue ? ' → ' + formatNumber(fuValue) + '符' : '');
+        } else {
+          fuNumber.textContent = fuValue != null ? formatNumber(fuValue) + '符' : '—';
         }
+        fuMetric.append(fuCaption, fuNumber);
+        metrics.append(fuMetric);
+
         container.append(metrics);
         const yaku = Array.isArray(data.yaku) ? data.yaku : [];
         addList(container, '役一覧', yaku.map(item => {
