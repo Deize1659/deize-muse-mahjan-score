@@ -134,3 +134,31 @@ func TestScoreQuizHonba(t *testing.T) {
 		}
 	}
 }
+
+func TestScoreQuizMaxFu(t *testing.T) {
+	for _, maxFu := range []int{30, 50, 110} {
+		for i := 0; i < 100; i++ {
+			w := httptest.NewRecorder()
+			handleQuiz(w, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/quiz?mode=score&maxFu=%d", maxFu), nil))
+			if w.Code != http.StatusOK {
+				t.Fatalf("maxFu=%d: status %d body %s", maxFu, w.Code, w.Body.String())
+			}
+			var q struct {
+				Fu int `json:"fu"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &q); err != nil {
+				t.Fatal(err)
+			}
+			if q.Fu > maxFu {
+				t.Fatalf("maxFu=%d: fu=%d", maxFu, q.Fu)
+			}
+		}
+	}
+	for _, value := range []string{"-30", "20", "35", "120", "abc"} {
+		w := httptest.NewRecorder()
+		handleQuiz(w, httptest.NewRequest(http.MethodGet, "/api/quiz?mode=score&maxFu="+value, nil))
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("maxFu=%s: status %d", value, w.Code)
+		}
+	}
+}

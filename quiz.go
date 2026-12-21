@@ -86,6 +86,16 @@ func handleQuiz(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// 符の上限（点数計算・総合の出題のみ。0は上限なし）
+	maxFu := 0
+	if s := r.URL.Query().Get("maxFu"); s != "" {
+		var err error
+		maxFu, err = strconv.Atoi(s)
+		if err != nil || (maxFu != 0 && (maxFu < 30 || maxFu > 110 || maxFu%10 != 0)) {
+			quizError(w, http.StatusBadRequest, "maxFuは0（上限なし）または30から110まで10刻みの整数です")
+			return
+		}
+	}
 	rng := quizRandom()
 	if mode == "score" {
 		maxHonba := 0
@@ -113,6 +123,15 @@ func handleQuiz(w http.ResponseWriter, r *http.Request) {
 				fuChoices = append(fuChoices, 110)
 			}
 		}
+		if maxFu > 0 {
+			filtered := fuChoices[:0]
+			for _, c := range fuChoices {
+				if c <= maxFu {
+					filtered = append(filtered, c)
+				}
+			}
+			fuChoices = filtered
+		}
 		fu := fuChoices[rng.Intn(len(fuChoices))]
 		dealerScore := addHonba(calcScore(true, tsumo, han, fu), tsumo, honba)
 		childScore := addHonba(calcScore(false, tsumo, han, fu), tsumo, honba)
@@ -131,7 +150,12 @@ func handleQuiz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var lastErr error
-	for attempt := 0; attempt < 50; attempt++ {
+	attempts := 50
+	if mode == "total" && maxFu > 0 {
+		// 符の上限で破棄される分、試行回数を増やす
+		attempts = 300
+	}
+	for attempt := 0; attempt < attempts; attempt++ {
 		if r.Context().Err() != nil {
 			return
 		}
@@ -143,6 +167,12 @@ func handleQuiz(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			lastErr = err
 			continue
+		}
+		if mode == "total" && maxFu > 0 {
+			var fu int
+			if json.Unmarshal(answer["fu"], &fu) != nil || fu > maxFu {
+				continue
+			}
 		}
 		q.Answer = answer
 		_ = json.NewEncoder(w).Encode(q)

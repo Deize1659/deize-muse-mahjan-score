@@ -135,6 +135,9 @@
       <div class="field"><label for="max-honba">本場の上限（点数計算の出題）</label>
         <input id="max-honba" type="number" min="0" max="20" step="1" value="0" required>
       </div>
+      <div class="field"><label for="max-fu">符の上限（点数計算・総合の出題）</label>
+        <select id="max-fu"><option value="0" selected>上限なし</option><option value="30">30符</option><option value="40">40符</option><option value="50">50符</option><option value="60">60符</option><option value="70">70符</option><option value="80">80符</option><option value="90">90符</option><option value="100">100符</option><option value="110">110符</option></select>
+      </div>
     </section>
     <nav class="tabs" role="tablist" aria-label="計算方法">
       <button class="tab" type="button" role="tab" id="tab-fu" aria-controls="panel-fu" aria-selected="true">符計算</button>
@@ -687,7 +690,8 @@
           const maxHonbaInput = document.getElementById('max-honba');
           if (mode === 'score' && !maxHonbaInput.reportValidity()) throw new Error('本場の上限は0〜20の整数で入力してください。');
           const maxHonba = maxHonbaInput.value;
-          const data = await apiJson('api/quiz?mode=' + encodeURIComponent(mode) + '&maxKan=' + encodeURIComponent(maxKan) + '&maxHonba=' + encodeURIComponent(maxHonba));
+          const maxFu = document.getElementById('max-fu').value;
+          const data = await apiJson('api/quiz?mode=' + encodeURIComponent(mode) + '&maxKan=' + encodeURIComponent(maxKan) + '&maxHonba=' + encodeURIComponent(maxHonba) + '&maxFu=' + encodeURIComponent(maxFu));
           if (!data.answer || typeof data.answer !== 'object') throw new Error('問題の回答データがありません。');
           renderQuestion(questionView, data, mode);
           question = data;
